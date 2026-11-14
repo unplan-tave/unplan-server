@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unplan · 일정 비서</title>
+<style>
+:root {
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #25322c;
+  background: #f4f5ef;
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+body { max-width: 1240px; margin: auto; padding: 32px; }
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+header > div { min-width: 0; }
+h1 { font-size: 26px; margin: 0; }
+h1 span { font-weight: 400; font-size: 16px; color: #617269; }
+p { line-height: 1.6; }
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid #d5ded7;
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: #fff;
+  color: #243c2d;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+button:hover { background: #eaf1e7; }
+button:disabled { opacity: .55; cursor: wait; }
+select { max-width: 100%; min-height: 44px; }
+main { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; }
+.panel { background: white; border: 1px solid #e0e5dc; border-radius: 20px; padding: 22px; min-width: 0; }
+h2 { font-size: 18px; margin: 0 0 16px; }
+.sub { font-size: 13px; color: #65766b; overflow-wrap: anywhere; }
+#messages {
+  height: 430px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0;
+}
+.bubble {
+  flex-shrink: 0;
+  min-width: 0;
+  border-radius: 14px;
+  padding: 13px 16px;
+  background: #f1f4ee;
+  max-width: 92%;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  align-self: flex-start;
+}
+.bubble-text, .candidate, .confirmation-target { white-space: pre-wrap; }
+.user { background: #28543d; color: white; align-self: flex-end; }
+.error { background: #fff0eb; color: #9c3026; }
+.choices { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.choices button { width: 100%; min-width: 0; text-align: left; }
+.candidate, .confirmation-target { margin-top: 10px; }
+.bubble > button { display: block; max-width: 100%; margin-top: 12px; }
+.danger, .danger:hover { background: #aa382c; color: white; }
+form { display: flex; gap: 8px; margin-top: 16px; }
+input { min-width: 0; max-width: 100%; border: 1px solid #ccd6cc; border-radius: 10px; padding: 12px; }
+#message { flex: 1; width: 0; }
+#send { flex-shrink: 0; background: #28543d; color: white; white-space: nowrap; }
+#examples { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 15px; }
+#examples button { max-width: 100%; font-size: 12px; padding: 7px 9px; text-align: left; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.toolbar h2 { flex: 1 0 100%; margin: 0; }
+#date { flex: 1; }
+#refresh { flex-shrink: 0; white-space: nowrap; }
+.card { border-top: 1px solid #e1e7df; padding: 18px 0; overflow-wrap: anywhere; }
+.card h3 { font-size: 16px; margin: 7px 0; }
+.time { font-size: 13px; color: #36724b; font-weight: 600; }
+.meta { font-size: 13px; color: #6b776e; white-space: pre-wrap; }
+.badge { display: inline-block; max-width: 100%; margin-top: 8px; font-size: 11px; background: #eef1e9; padding: 4px 7px; border-radius: 5px; }
+#state { min-height: 22px; }
+#list { max-height: 570px; overflow: auto; }
+.empty { padding: 60px 10px; text-align: center; color: #778274; }
+@media (max-width: 760px) {
+  body { padding: 16px; }
+  header { align-items: flex-start; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  #messages { height: 340px; }
+  h1 span { display: block; margin-top: 7px; }
+}
+@media (max-width: 380px) {
+  body { padding: 12px; }
+  .panel { padding: 16px; }
+  .bubble { max-width: 100%; padding: 12px; }
+  #send { padding-inline: 10px; }
+}
+</style>
+</head>
+<body>
+<header><div><h1>Unplan <span>말로 정리하는 하루</span></h1><p class="sub">로컬 데모 · Asia/Seoul · 반복 없는 단일 일정</p></div><select id="user" aria-label="테스트 사용자"><option value="1">데모 사용자 1</option><option value="2">데모 사용자 2</option></select></header>
+<main><section class="panel"><h2>일정 비서</h2><div id="messages" role="log" aria-live="polite"></div><div id="state" class="sub" role="status"></div><form id="form"><input id="message" placeholder="내일 오후 3시부터 4시까지 팀 회의 추가해줘" maxlength="2000" aria-label="채팅 메시지" required><button id="send">보내기</button></form><div id="examples"></div><p class="sub">종료 시각이 없으면 소요시간을 질문합니다. 삭제는 내용 확인 후 버튼으로 실행합니다.</p></section>
+<section class="panel"><div class="toolbar"><h2>내 일정</h2><input id="date" type="date" aria-label="일정 날짜"><button id="refresh">새로고침</button></div><p id="listState" class="sub" role="status">DB에서 조회한 일정</p><div id="list"></div></section></main>
+<script>
+const $=id=>document.getElementById(id);let token,session,busy=false,retry=null;
+function bubble(text,kind=''){const d=document.createElement('div');d.className='bubble '+kind;const content=document.createElement('div');content.className='bubble-text';content.textContent=text;d.append(content);$('messages').append(d);d.scrollIntoView({block:'nearest'});return d}
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});let data;try{data=await r.json()}catch{throw Error('서버 응답을 읽을 수 없습니다. 로그인 또는 서버 상태를 확인해 주세요.')}if(!r.ok)throw Error(data.message||'요청 실패 ('+r.status+')');return data}
+function setBusy(v){busy=v;$('send').disabled=v;$('user').disabled=v;$('state').textContent=v?'요청을 처리하고 있습니다…':'';document.querySelectorAll('#messages button,#examples button').forEach(b=>b.disabled=v||b.dataset.expired==='true')}
+async function load(){try{$('listState').textContent='DB에서 조회 중…';const data=await api('/demo/schedules?date='+$('date').value);$('list').replaceChildren();if(!data.length){const d=document.createElement('div');d.className='empty';d.textContent='등록된 일정이 없습니다.';$('list').append(d)}for(const s of data){const card=document.createElement('article');card.className='card';for(const [tag,cls,text] of [['div','time',s.start_time?`${s.start_time.slice(0,5)} — ${s.end_time.slice(0,5)}`:'시간 미정'],['h3','',s.title],['div','meta',[s.location,s.memo].filter(Boolean).join(' · ')],['span','badge',s.is_recurring?'반복 일정 · 변경 제한':s.condition_tag]]){const el=document.createElement(tag);el.className=cls;el.textContent=text;card.append(el)}$('list').append(card)}$('listState').textContent=`${$('date').value} · ${data.length}개 · 실제 DB 조회 완료`}catch(e){$('listState').textContent=e.message}}
+async function send(message,confirmation,requestId){if(busy)return;document.querySelectorAll('#messages button').forEach(b=>b.dataset.expired='true');setBusy(true);const body={session_id:session,request_id:requestId||crypto.randomUUID(),...(confirmation?{confirmation_token:confirmation}:{message})};if(message&&!requestId)bubble(message,'user');try{const r=await api('/demo/chat',body);retry=null;const d=bubble(r.message);if(r.date)$('date').value=r.date;if(r.candidates)for(const c of r.candidates){const text=`${c.index}. ${c.title} · ${c.date||'날짜 없음'} ${c.start_time||''}–${c.end_time||''}${c.location?' · '+c.location:''}`;if(r.status==='selection'||r.status==='recommended'){const b=document.createElement('button');b.textContent=text;b.onclick=()=>send(c.index+(r.status==='recommended'?'번째 추천 시간에 일정 반영해줘':'번째 일정'));const choices=document.createElement('div');choices.className='choices';choices.append(b);d.append(choices)}else{const p=document.createElement('div');p.className='candidate';p.textContent=text;d.append(p)}}if(r.confirmation_token){const p=document.createElement('div');p.className='confirmation-target';p.textContent=`${r.target.title} · ${r.target.date} ${r.target.start_time||''}–${r.target.end_time||''} · ${r.target.location||'장소 없음'}`;const b=document.createElement('button');b.className='danger';b.textContent='이 일정 삭제 확인';b.onclick=()=>{b.remove();send(null,r.confirmation_token)};d.append(p,b)}await load()}catch(e){const d=bubble(e.message,'error');const b=document.createElement('button');b.textContent='동일 요청 다시 시도';b.onclick=()=>{b.remove();send(message,confirmation,body.request_id)};d.append(b)}finally{setBusy(false);$('message').focus()}}
+async function login(){setBusy(true);try{token=null;const r=await api('/demo/login?user='+$('user').value,{});token=r.access_token;const key='unplan-chat-session-'+r.member_id;session=sessionStorage.getItem(key)||crypto.randomUUID();sessionStorage.setItem(key,session);$('date').value=r.today;$('messages').replaceChildren();bubble('안녕하세요. 날짜와 원하는 일정을 말씀해 주세요. 예: “내일 오후 3시부터 4시까지 팀 회의 추가해줘”');await load()}catch(e){bubble(e.message,'error')}finally{setBusy(false)}}
+$('form').onsubmit=e=>{e.preventDefault();const m=$('message').value.trim();if(m&&!busy){$('message').value='';send(m)}};$('refresh').onclick=load;$('date').onchange=load;$('user').onchange=login;
+for(const text of ['내일 오후 3시부터 4시까지 팀 회의 추가해줘','내일 일정 보여줘','내일 팀 회의 한 시간 미뤄줘','그 회의 장소를 홍대입구로 바꿔줘','내일 팀 회의 삭제해줘']){const b=document.createElement('button');b.textContent=text;b.onclick=()=>{$('message').value=text;$('message').focus()};$('examples').append(b)}login();
+</script>
+</body>
+</html>

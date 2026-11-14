@@ -309,14 +309,7 @@ public class RecommendationService {
             if (deadline != null && date.isAfter(deadline)) break; // 마감일 이후 날짜 제외
             LocalTime windowStart = date.equals(today) ? now.toLocalTime() : LocalTime.MIDNIGHT;
 
-            List<TimeRange> busy = new ArrayList<>(sleepBusy);
-            scheduleService.findSchedulesWithRecurring(memberId, date).stream()
-                    .filter(s -> s.getStartTime() != null && s.getEndTime() != null)
-                    .forEach(s -> busy.add(new TimeRange(s.getStartTime(), s.getEndTime())));
-
-            List<TimeSlot> slots = emptyTimeFinder.findFreeSlots(
-                    date, windowStart, LocalTime.MIDNIGHT, busy, BUFFER_MINUTES,
-                    settings.minGapMinutes(), settings.banRanges());
+            List<TimeSlot> slots = queueTimeSlots(memberId, date, windowStart, LocalTime.MIDNIGHT, sleepBusy, settings);
             // 슬롯은 시각 오름차순이라 findFirst = 그날 가장 이른, 소요시간이 들어가는 슬롯
             TimeSlot pick = slots.stream()
                     .filter(s -> estimatedTime <= s.durationMinutes())
@@ -353,6 +346,40 @@ public class RecommendationService {
                 .toList();
         return QueueCardRecommendationResult.ofSuccess(new QueueCardRecommendationResponse(
                 scheduleId, card.getTitle(), estimatedTime, rangeDays, slotItems));
+    }
+
+    /** Unsaved task preview: reuse queue-card rules without creating a queue card or recommendation row. */
+    @Transactional(readOnly = true)
+    public List<TimeSlot> previewTaskTimes(Long memberId, LocalDate date, int minutes,
+                                            LocalTime earliest, LocalTime latest) {
+        return previewTaskTimes(memberId, date, minutes, earliest, latest, LocalDateTime.now(KST_ZONE_ID));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TimeSlot> previewTaskTimes(Long memberId, LocalDate date, int minutes,
+                                            LocalTime earliest, LocalTime latest, LocalDateTime now) {
+        if (minutes <= 0 || minutes >= 1440) throw new IllegalArgumentException("소요시간은 1~1439분이어야 합니다.");
+        if (date.isBefore(now.toLocalDate())) return List.of();
+        LocalTime start = earliest == null ? LocalTime.MIDNIGHT : earliest;
+        if (date.equals(now.toLocalDate()) && now.toLocalTime().isAfter(start)) start = now.toLocalTime();
+        return queueTimeSlots(memberId, date, start, latest == null ? LocalTime.MIDNIGHT : latest,
+                sleepBusyRanges(memberId), emptyTimeSettings(memberId)).stream()
+                .filter(slot -> slot.durationMinutes() >= minutes)
+                // The chat create API requires start < end on the same day; never shorten a task at midnight.
+                .filter(slot -> slot.start().toSecondOfDay() + minutes * 60L < 86400)
+                .limit(MAX_RECOMMENDATIONS)
+                .map(slot -> new TimeSlot(date, slot.start(), slot.start().plusMinutes(minutes)))
+                .toList();
+    }
+
+    private List<TimeSlot> queueTimeSlots(Long memberId, LocalDate date, LocalTime start, LocalTime end,
+                                         List<TimeRange> sleepBusy, EmptyTimeSettings settings) {
+        List<TimeRange> busy = new ArrayList<>(sleepBusy);
+        scheduleService.findSchedulesWithRecurring(memberId, date).stream()
+                .filter(s -> s.getStartTime() != null && s.getEndTime() != null)
+                .forEach(s -> busy.add(new TimeRange(s.getStartTime(), s.getEndTime())));
+        return emptyTimeFinder.findFreeSlots(date, start, end, busy, BUFFER_MINUTES,
+                settings.minGapMinutes(), settings.banRanges());
     }
 
     /**

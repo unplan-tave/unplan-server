@@ -85,6 +85,22 @@ class RecommendationServiceTest {
                 new EmptyTimeFinder(), new RecommendationMatcher());
     }
 
+    @Test
+    void taskPreviewReusesSleepAndBanSettingsWithoutPersisting() {
+        when(scheduleService.findSchedulesWithRecurring(MEMBER_ID, TODAY.plusDays(1))).thenReturn(List.of());
+        when(biorhythmRepository.findByMemberId(MEMBER_ID)).thenReturn(Optional.of(
+                Biorhythm.builder().memberId(MEMBER_ID).sleepTimeline("111111110000000000000000").build()));
+        Setting setting = new Setting(MEMBER_ID);
+        setting.update(new EmptyTimeSettingRequestDto(false, null, true,
+                List.of(new EmptyTimeSettingRequestDto.RecommendBanTime(LocalTime.of(8, 0), LocalTime.of(10, 0)))));
+        when(settingRepository.findByMemberId(MEMBER_ID)).thenReturn(Optional.of(setting));
+        var slots = service.previewTaskTimes(MEMBER_ID, TODAY.plusDays(1), 60, null, null, NOW);
+        assertThat(slots).hasSize(1);
+        assertThat(slots.getFirst().start()).isEqualTo(LocalTime.of(10, 0));
+        assertThat(slots.getFirst().end()).isEqualTo(LocalTime.of(11, 0));
+        verifyNoInteractions(recommendationRepository, scheduleRepository);
+    }
+
     // ─────────────────────────── 헬퍼 ───────────────────────────
 
     private void givenConditionTag(String label) {

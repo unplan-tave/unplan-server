@@ -1,5 +1,7 @@
 # Unplan Backend
 
+로컬 AI 챗봇 데모: [실행 방법·검증 결과·한국어 시연 시나리오](docs/local-chatbot-demo.md)
+
 <img src="assets/unplan-main.png" alt="Unplan 앱 소개" width="100%" />
 
 > 컨디션과 일정 흐름 사이의 문제를 해결하는 스케줄러 앱

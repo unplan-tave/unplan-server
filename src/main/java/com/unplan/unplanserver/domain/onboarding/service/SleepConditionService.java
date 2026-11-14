@@ -55,6 +55,8 @@ public class SleepConditionService {
         return SleepConditionResponse.from(sleepCondition);
     }
 
+    // Missing onboarding is handled by callers with default sleep settings; do not poison their transaction.
+    @Transactional(readOnly = true, noRollbackFor = CustomException.class)
     public SleepConditionResponse getSleepCondition(Long memberId) {
         SleepCondition sleepCondition = sleepConditionRepository.findByMemberId(memberId)
                 .orElseThrow(() -> new CustomException(ErrorCode.SLEEP_CONDITION_NOT_FOUND));

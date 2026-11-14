@@ -1,0 +1,25 @@
+spring:
+  config:
+    import: optional:file:.env.demo[.properties]
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:${DEMO_DB_PORT:55439}/unplan_chatbot_demo
+    username: unplan_demo
+    password: unplan_demo_local_only
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+server:
+  address: ${DEMO_BIND_ADDRESS:127.0.0.1}
+  port: ${DEMO_PORT:18080}
+jwt:
+  secret: ZGVtby1vbmx5LXVucGxhbi1sb2NhbC1jaGF0Ym90LXNlY3JldC1rZXktMjAyNg==
+  access-expiration: 3600000
+  refresh-expiration: 3600000
+google:
+  client-id: demo-disabled
+gemini:
+  api-key: ${DEMO_GEMINI_API_KEY:}
+demo:
+  model: ${DEMO_GEMINI_MODEL:gemini-3.5-flash-lite}

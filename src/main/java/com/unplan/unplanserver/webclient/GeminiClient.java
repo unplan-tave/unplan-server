@@ -21,9 +21,10 @@ public class GeminiClient {
     public GeminiClient(
             @Value("${gemini.api-key}") String apiKey
     ) {
-        this.client = Client.builder().apiKey(apiKey).build();
+        this.client = apiKey.isBlank() ? null : Client.builder().apiKey(apiKey).build();
     }
     public Optional<ConditionTag> getRecommendedTag(String title) {
+        if (client == null) throw new CustomException(ErrorCode.AI_API_UNAVAILABLE);
         // 시스템 프롬프트
         Content systemInstruction = Content.fromParts(Part.fromText(
                 "당신은 일정 관리 앱의 컨디션 태그 추천 시스템입니다.\n" +
